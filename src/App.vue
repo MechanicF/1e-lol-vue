@@ -1,7 +1,8 @@
 <template>
+  <a class="skip" href="#main">{{ skipLabelText }}</a>
   <TopBar />
 
-  <div class="wrap">
+  <main class="wrap" id="main">
     <!-- NIGHT EDITION MASTHEAD -->
     <section class="masthead">
       <p class="kicker">{{ mastheadKickerText }}</p>
@@ -20,15 +21,15 @@
 
       <!-- TOOLBAR -->
       <div class="toolbar">
-        <div class="chips" role="group" aria-label="按平台筛选">
+        <div class="chips" role="group" :aria-label="chipsLabelText">
           <button class="chip" type="button" data-filter="all" :aria-pressed="settings.filter === 'all'" @click="settings.filter = 'all'">{{ S.chipAll }}</button>
           <button class="chip" type="button" data-filter="epic" :aria-pressed="settings.filter === 'epic'" @click="settings.filter = 'epic'">Epic</button>
           <button class="chip" type="button" data-filter="steam" :aria-pressed="settings.filter === 'steam'" @click="settings.filter = 'steam'">Steam</button>
           <button class="chip" type="button" data-filter="prime" :aria-pressed="settings.filter === 'prime'" @click="settings.filter = 'prime'">Amazon Prime Gaming</button>
           <button class="chip" type="button" data-filter="weekend" :aria-pressed="settings.filter === 'weekend'" @click="settings.filter = 'weekend'">{{ S.chipWeekend }}</button>
         </div>
-        <div class="search"><input id="q" type="search" :placeholder="S.searchPh" aria-label="搜索游戏" :value="settings.query" @input="onQuery" /></div>
-        <select class="sort" id="sort" aria-label="排序" v-model="settings.sort">
+        <div class="search"><input id="q" type="search" :placeholder="S.searchPh" :aria-label="searchLabelText" :value="settings.query" @input="onQuery" /></div>
+        <select class="sort" id="sort" :aria-label="sortLabelText" v-model="settings.sort">
           <option value="ending">{{ S.sortEnding }}</option>
           <option value="price">{{ S.sortPrice }}</option>
         </select>
@@ -78,7 +79,7 @@
 
     <ComingExpired />
     <Footer />
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
@@ -89,7 +90,7 @@ import GameRow from './components/GameRow.vue'
 import DealRow from './components/DealRow.vue'
 import ComingExpired from './components/ComingExpired.vue'
 import Footer from './components/Footer.vue'
-import { chapterCount, dealsHead, dealsNote } from './i18n'
+import { chapterCount, dealsHead, dealsNote, chipsLabel, searchLabel, sortLabel, skipLabel } from './i18n'
 import {
   S, settings, resLocale, langKey, keepCount, weekendCount, totalUsd,
   statUrgentText, statUrgentCountdownFull, heroTitleHtml, checkedLineText, fxNoteText,
@@ -100,6 +101,10 @@ import {
 
 const dealsHeadText = computed(() => dealsHead(langKey.value))
 const dealsNoteText = computed(() => dealsNote(langKey.value))
+const chipsLabelText = computed(() => chipsLabel(langKey.value))
+const searchLabelText = computed(() => searchLabel(langKey.value))
+const sortLabelText = computed(() => sortLabel(langKey.value))
+const skipLabelText = computed(() => skipLabel(langKey.value))
 
 // Old page lowercased + trimmed the query on input; matches() only
 // compares against the game name.

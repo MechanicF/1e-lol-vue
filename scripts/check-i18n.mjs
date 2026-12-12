@@ -12,7 +12,7 @@
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execSync } from 'node:child_process'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -37,12 +37,17 @@ const REMOVED = new Set([
 // Bundle the new i18n.ts with esbuild (ships with vite) and import it.
 // The bundle goes to a temp dir and is always cleaned up — the old
 // scripts/.i18n-check.mjs artifact was left behind on every run.
+// The binary is resolved per platform and quoted: the old
+// `./node_modules/.bin/esbuild` hardcode only worked in a POSIX shell and
+// died on Windows ("'.' is not recognized"), which is where the local
+// checks actually run (2026-12-12 review fix).
 const tmpDir = mkdtempSync(path.join(tmpdir(), 'i18n-check-'))
 let STR
 try {
   const tmpOut = path.join(tmpDir, 'i18n.mjs')
-  execSync(`./node_modules/.bin/esbuild src/i18n.ts --bundle --format=esm --outfile=${tmpOut}`, { cwd: root, stdio: 'pipe' })
-  ;({ STR } = await import(tmpOut))
+  const bin = path.join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild')
+  execSync(`"${bin}" "${path.join('src', 'i18n.ts')}" --bundle --format=esm --outfile="${tmpOut}"`, { cwd: root, stdio: 'pipe' })
+  ;({ STR } = await import(pathToFileURL(tmpOut).href))
 } finally {
   rmSync(tmpDir, { recursive: true, force: true })
 }

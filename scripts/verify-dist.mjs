@@ -69,16 +69,26 @@ check(`stats keep count ${keepCount}`, html.includes(`<div class="v num">${keepC
 check(`stats weekend count ${weekendCount}`, html.includes(`<div class="v num">${weekendCount}</div>`))
 check('chapter counts', html.includes(chapterCount(keepCount)) && html.includes(chapterCount(weekendCount)), `${chapterCount(keepCount)} / ${chapterCount(weekendCount)}`)
 
-// 6b. Night Edition identity: edition tag, lime CTA, dark base, no
-//     all-caps "需 PRIME 会员" quirk (badges keep original casing).
+// 6b. Night Edition identity: edition tag, accent CTA, no all-caps
+//     "需 PRIME 会员" quirk (badges keep original casing).
 check('edition tag rendered', html.includes('夜刊 · NIGHT EDITION'))
-check('lime CTA present', html.includes('class="cta"'))
+check('accent CTA present', html.includes('class="cta"'))
 check('no PRIME all-caps quirk', !html.includes('需 PRIME 会员') && !html.includes('PRIME 会员'))
 {
   const cssFiles = existsSync(path.join(dist, 'assets')) ? readdirSync(path.join(dist, 'assets')).filter((f) => f.endsWith('.css')) : []
   const css = cssFiles.length ? readFileSync(path.join(dist, 'assets', cssFiles[0]), 'utf8') : ''
-  check('Night Edition palette', css.includes('--lime:#c8f04a') && css.includes('--bg:#0a0b0d'), 'lime #c8f04a on #0a0b0d')
-  check('fixed dark, no light mode', css.includes('color-scheme:dark') && !css.includes('prefers-color-scheme'), 'color-scheme:dark, no prefers-color-scheme')
+  // Two appearances since 2026-12-12 (the review asked for a light/dark
+  // switch): one light-dark() token set, system-following by default, with
+  // a pinned data-theme override and a pre-paint script so no flash.
+  check('both appearances defined', css.includes('light-dark(') && css.includes('color-scheme:light dark'), 'light-dark() tokens + color-scheme: light dark')
+  check('pinned theme overrides', /:root\[data-theme=["']?light["']?\]\{color-scheme:light\}/.test(css) && /:root\[data-theme=["']?dark["']?\]\{color-scheme:dark\}/.test(css), 'data-theme pins color-scheme')
+  check('no-light-dark fallback', css.includes('@supports not (color:light-dark('), 'old browsers get the dark edition')
+  check('contrast floors met in both appearances', css.includes('--faint:light-dark(#6c6f77,#8a8d96)') && css.includes('--accent:light-dark(#2f6b0a,#c8f04a)'), 'faint 4.74:1 light / 5.94:1 dark')
+  check('increase-contrast raises text', /prefers-contrast:more[\s\S]{0,200}--faint:light-dark/.test(css))
+  check('appearance switch rendered', html.includes('id="themeSel"') && html.includes("localStorage.getItem('fg.theme')"))
+  check('skip link + main landmark', html.includes('class="skip"') && html.includes('<main class="wrap" id="main">'))
+  check('interactive hit regions', /@media \(pointer:coarse\)[\s\S]*\.car-dot\{width:2\.75rem/.test(css) && css.includes('.claim{display:inline-flex'))
+  check('rem type scale', !/font-size:\d+px/.test(css), 'no px font sizes left')
 }
 
 // 7. Total price, derived independently: featured + keep games, each
@@ -134,7 +144,7 @@ check('expired rows rendered', expMissing.length === 0, data.expired.map((e) => 
   check('all discount percents rendered', badgeMissing.length === 0, badgeMissing.length ? 'missing: ' + badgeMissing.map((d) => d.name).join(', ') : deals.map((d) => `-${d.discount}%`).join(' '))
   const cssFiles2 = existsSync(path.join(dist, 'assets')) ? readdirSync(path.join(dist, 'assets')).filter((f) => f.endsWith('.css')) : []
   const css2 = cssFiles2.length ? readFileSync(path.join(dist, 'assets', cssFiles2[0]), 'utf8') : ''
-  check('deal badge is lime', /\.deal-badge\{[^}]*background:var\(--lime\)/.test(css2), '.deal-badge background var(--lime)')
+  check('deal badge is accent', /\.deal-badge\{[^}]*background:var\(--accent\)/.test(css2), '.deal-badge background var(--accent)')
 }
 
 // 9c. Head hygiene (2026-12-12 review fix): no same-URL hreflang set,

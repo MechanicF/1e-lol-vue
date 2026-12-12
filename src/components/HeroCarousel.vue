@@ -1,5 +1,5 @@
 <template>
-  <div class="carousel" id="carousel" ref="carouselEl" aria-roledescription="carousel" aria-label="本周主打">
+  <div class="carousel" id="carousel" ref="carouselEl" aria-roledescription="carousel" :aria-label="carouselLabelText">
     <div class="slides" id="slides">
       <div
         v-for="(d, i) in slides"
@@ -37,7 +37,7 @@
     </div>
     <div class="car-controls">
       <button class="car-arrow" type="button" id="carPrev" :aria-label="S.carPrev" @click="show(carIndex - 1, true)">‹</button>
-      <div class="car-dots" id="carDots" role="group" aria-label="选择主打游戏">
+      <div class="car-dots" id="carDots" role="group" :aria-label="dotsLabelText">
         <button
           v-for="(d, i) in slides"
           :key="'dot-' + d.id"
@@ -59,7 +59,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { S, settings, siteData, langKey, resLocale, resTz, money, featDescText, featMetaText, featCtaText, gameDesc, gameClaim, platformLabel, typeLabel } from '../state'
-import { cdUnitLabel } from '../i18n'
+import { cdUnitLabel, carouselLabel, dotsLabel, coverAlt } from '../i18n'
 import { fmtDateTime, isUrgent, coverClass } from '../lib/format'
 import type { Game } from '../data/types'
 
@@ -86,6 +86,9 @@ const failedImgs = reactive(new Set<string>())
 function cdUnit(unit: 'd' | 'h' | 'm' | 's'): string {
   return cdUnitLabel(langKey.value, unit)
 }
+
+const carouselLabelText = computed(() => carouselLabel(langKey.value))
+const dotsLabelText = computed(() => dotsLabel(langKey.value))
 
 /** Mirrors the old slideData(): featured first, then up to 4 keep games
  *  with a cover, unexpired, soonest-ending first. Recomputed when the
@@ -116,7 +119,7 @@ const slides = computed((): Slide[] => {
     claimLabel: featCtaText.value,
     meta: featMetaText.value,
     img: f.img,
-    alt: feat.name + ' 封面',
+    alt: coverAlt(langKey.value, feat.name),
     urgent: !!f.deadline && new Date(f.deadline).getTime() - now < 48 * 3600 * 1000,
   })
   const rest = siteData.games

@@ -300,3 +300,63 @@ export function footNote(lang: LangKey, snapshotIso: string): string {
   const en = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Shanghai', month: 'short', day: 'numeric', year: 'numeric' }).format(d)
   return `Prices and deadlines were checked one by one on ${en}; if anything changes, the store page is the source of truth. Claiming happens on the official stores — no game files are hosted here.`
 }
+
+/** Appearance control + a11y labels (2026-12-12 review fixes). Builders,
+ *  not STR keys, so the i18n parity check against the old page still
+ *  compares exactly the old 70 keys per locale. The old page had no
+ *  appearance switch and hardcoded Chinese aria-labels, so these are
+ *  new strings by definition. */
+export function themeLabel(lang: LangKey): string {
+  if (lang === 'zh') return '外观'
+  if (lang === 'ja') return '外観'
+  return 'Appearance'
+}
+
+export function themeOption(lang: LangKey, mode: 'auto' | 'light' | 'dark'): string {
+  const zh = { auto: '跟随系统', light: '浅色', dark: '深色' }
+  const ja = { auto: 'システムに合わせる', light: 'ライト', dark: 'ダーク' }
+  const en = { auto: 'Auto', light: 'Light', dark: 'Dark' }
+  return (lang === 'zh' ? zh : lang === 'ja' ? ja : en)[mode]
+}
+
+export function chipsLabel(lang: LangKey): string {
+  if (lang === 'zh') return '按平台筛选'
+  if (lang === 'ja') return 'プラットフォームで絞り込む'
+  return 'Filter by platform'
+}
+
+export function searchLabel(lang: LangKey): string {
+  if (lang === 'zh') return '搜索游戏'
+  if (lang === 'ja') return 'ゲームを検索'
+  return 'Search games'
+}
+
+export function sortLabel(lang: LangKey): string {
+  if (lang === 'zh') return '排序'
+  if (lang === 'ja') return '並び替え'
+  return 'Sort'
+}
+
+export function carouselLabel(lang: LangKey): string {
+  if (lang === 'zh') return '本周主打'
+  if (lang === 'ja') return '今週の注目'
+  return "This week's featured"
+}
+
+export function dotsLabel(lang: LangKey): string {
+  if (lang === 'zh') return '选择主打游戏'
+  if (lang === 'ja') return '注目ゲームを選択'
+  return 'Choose a featured game'
+}
+
+export function coverAlt(lang: LangKey, name: string): string {
+  if (lang === 'zh') return name + ' 封面'
+  if (lang === 'ja') return name + ' カバー'
+  return name + ' cover'
+}
+
+export function skipLabel(lang: LangKey): string {
+  if (lang === 'zh') return '跳到主要内容'
+  if (lang === 'ja') return 'メインコンテンツへスキップ'
+  return 'Skip to main content'
+}

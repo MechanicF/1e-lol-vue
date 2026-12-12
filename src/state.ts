@@ -26,6 +26,7 @@ const CUR_BY_LOCALE: Record<string, string> = {
 
 const LS_LOCALE = 'fg.locale'
 const LS_TZ = 'fg.tz'
+const LS_THEME = 'fg.theme'
 
 function lsGet(k: string): string | null {
   try { return window.localStorage.getItem(k) } catch { return null }
@@ -37,6 +38,7 @@ function lsSet(k: string, v: string): void {
 export const settings = reactive({
   localeSel: 'auto' as string, // 'auto' | 'zh-CN' | 'en-US' | 'ja-JP'
   tzSel: 'auto' as string, // 'auto' | IANA zone
+  theme: 'auto' as string, // 'auto' | 'light' | 'dark'
   perUsd: { ...siteData.perUsd } as Record<string, number>,
   fxDate: siteData.fxFallbackDate,
   now: 0, // ms epoch; 0 = not ticking yet (SSR / pre-mount)
@@ -114,6 +116,23 @@ export function money(price: number, currencySymbol: string): string {
   return fmtMoneyLib(price, currencySymbol, resLocale.value, resCurrency.value, settings.perUsd, toUsd.value)
 }
 
+/** Appearance: 'auto' leaves data-theme off so the CSS
+ *  `prefers-color-scheme` query decides (and keeps following the system
+ *  live); 'light' / 'dark' pin an explicit `data-theme` on <html>.
+ *  The same rule runs in a tiny inline script in index.html before first
+ *  paint, so a pinned theme never flashes the other appearance. */
+export function applyTheme(v: string): void {
+  const el = document.documentElement
+  if (v === 'light' || v === 'dark') el.setAttribute('data-theme', v)
+  else el.removeAttribute('data-theme')
+}
+
+export function setTheme(v: string): void {
+  settings.theme = v
+  lsSet(LS_THEME, v)
+  applyTheme(v)
+}
+
 /** Client-only init: read stored locale/timezone (old page did this in an
  *  IIFE at load; here it runs onMounted so SSR output stays deterministic). */
 export function initClientSettings(): void {
@@ -127,6 +146,9 @@ export function initClientSettings(): void {
       settings.tzSel = t
     } catch { settings.tzSel = 'auto' }
   }
+  const th = lsGet(LS_THEME)
+  settings.theme = th === 'light' || th === 'dark' ? th : 'auto'
+  applyTheme(settings.theme)
 }
 
 export function setLocale(v: string): void {

@@ -126,7 +126,7 @@ Simon 选了设计稿 C（`designs/C.html`，夜刊 Night Edition），按稿实
 - **视觉**：全站固定深色 `#0a0b0d`，旧的跟随系统浅/深没了；衬线大标题（Georgia / 宋体系统栈，不再拉 Google Fonts——`index.html` 里的字体链接已删）；等宽 mono 小标签 + 青柠绿 `#c8f04a` 点缀；刊头（壹游 1e.lol · 夜刊 NIGHT EDITION · 日期）→ 巨字头版标题（青柠绿大数字）→ 精选通栏 → 四格统计 → mono 工具栏 → 第一章永久保留（编号索引行 01–11）→ 第二章免费周末 → 接下来 / 刚刚过期双栏 → mono 小字页脚。
 - **旧 CSS 保留**：`src/assets/main-legacy.css`（改版前 `main.css` 的逐字拷贝），回滚就是换回这个文件 + 重建。
 - **锁定的决定**：
-  - 固定深色 only，不保留浅色模式。
+  - ~~固定深色 only，不保留浅色模式。~~ **2026-12-12 改为双外观**：默认跟随系统（`color-scheme: light dark`），顶栏新增「外观」下拉（跟随系统 / 浅色 / 深色），选择存 `localStorage` 的 `fg.theme`，由 `index.html` 的内联脚本在首屏前应用，不会闪一下另一种外观。详见下面「Code review 修复」一节。
   - 永久保留计数是 **11**（精选算在内，和线上一致），不是稿子里写错的 10。
   - 稿子的 "需 PRIME 会员" 全大写已修：平台/类型徽标（`.eplat`、`.chip`、`.badge`）一律不用 `text-transform: uppercase`，保持原文大小写（"需 Prime 会员"）。只有静态 micro-label（`.kicker`、`.edition`、`.stat .k`）还用大写——那是固定文案，不是动态平台/类型名。
   - 轮播行为全保留（精选 + 最多 4 款最快截止 keep 游戏，6s 自动、前后/圆点/暂停、悬停+键盘暂停、减弱动效），只换了夜刊皮肤；倒计时格标签改成双语（"天 DAYS"）。
@@ -188,3 +188,19 @@ Simon 批准新增「Steam 每日特价」第三章（接在免费周末之后�
 - `dist/` 手动 `cp -a` 同步进 `/root/games-static-dist/`（index.html 40786B → 39995B），清掉了上一版残留的旧哈希资源（app-BOgy79qF.css、app-DE2rLArx.js）；容器挂载和 cron 均未动。
 - 验证：`:8930/` 与 `https://1e.lol/` 均为 200、39995B、含 NIGHT EDITION 与精选名、无 `var GAMES`；RSS 12 项；统计 11 永久保留 / 1 周末试玩、总价 ¥1,740.15；JSON-LD 12 项；新 CSS/JS 资源 200，含青柠绿 #c8f04a 与 #0a0b0d；Umami 脚本 200；cron 5,35 行仍在。
 - 回滚：恢复 `/root/1e-lol-vue-backup-20261212-night/` 的项目目录 + 重建 + 同步 dist，或直接恢复 `/root/1e-lol-vue-deploy-backup-20261211/` 的旧站；旧 CSS 在 `src/assets/main-legacy.css`。
+
+## 界面复审修复 + 明暗双外观（2026-12-12 已部署）
+
+按 apple-design 技能（HIG 基础层：accessibility / color / typography / layout / writing；平台惯例不适用于网页）复审后逐条修复，并新增明暗双外观。
+
+**双外观**：全部颜色改成 `light-dark()` 成对 token，取值跟随元素的 `color-scheme`；`:root` 默认 `color-scheme: light dark`（跟随系统且实时变化），`:root[data-theme="light"|"dark"]` 钉死。顶栏「外观」下拉写 `localStorage.fg.theme`，`index.html` 内联脚本在首屏前读它设 `data-theme`（无闪烁）；`src/state.ts` 的 `applyTheme/setTheme` 负责后续切换，`auto` 会移除属性回到系统跟随。浅色是纸刊配色（`#faf8f3` 底 / `#17181b` 字 / 深绿 `#2f6b0a` 强调）——青柠在白底上不可读，所以浅色强调色换成深绿。不支持 `light-dark()` 的旧浏览器走 `@supports` 兜底，仍是深色。
+
+**无障碍（Critical）**：`.claim` 领取链接从 22px 高的文本行改成真实点击区（触屏 44pt / 指针 32pt）；`--faint` 由 `#6b6e77`（3.86:1，不达 AA）提到 `#8a8d96`（5.94:1），浅色对应 `#6c6f77`（4.74:1）；`prefers-contrast:more` 现在真正提高文字对比（原来只加粗边框）。
+
+**排版与缩放**：60 处 `font-size` 全部由 px 改 rem（原先浏览器字号设置完全无效）；标题/统计值/徽标加 `overflow-wrap:anywhere`；巨字 12 的 clamp 最小值改 `min(7.5rem,55vw)`，放大字号时不再溢出列宽。
+
+**窄屏（High）**：`.stats` 改 `minmax(0,1fr)`（原来 320/360px 下统计条溢出容器）；轮播圆点改可换行、≤560px 独占一行（原来 320px 只剩 3/5 可见）；`.setbar` 可换行 + `min-width:0`（原来 320px 时区下拉把整页撑出 18px）；`.search` 最小宽度改 `min(11.25rem,100%)`；`.frow` 首列改 `minmax(0,6.875rem)`。
+
+**其它**：轮播圆点未激活态 2.25:1 → 4.79:1（浅色 3.34:1），当前页除颜色外加 `scale(1.4)`（不再只靠颜色）；页脚链接给 28pt 点击区；`.cd-cell .u` 10px → 11px；5 处硬编码中文 `aria-label` 改为 `i18n.ts` builder（英文/日文读屏不再读中文）；新增 skip link + `<main>` 地标；青柠收敛到「可交互 + 状态 + 刊头身份」（倒计时数字、行内现价、章节编号改中性色）；页脚链接文案去掉写死的检查日期；删除死 token `--prime/--panel2/--lime-dim`；`check-i18n.mjs` 的 esbuild 路径按平台解析并加引号（原来在 Windows 上直接失败）。
+
+**验证**：`npm run build` / `verify`（新增 9 项外观与无障碍断言）/ `check-i18n` 三项全过（Windows 与 Linux 均跑通）；Edge headless 同源 iframe 在 320/360/390/414/768/1024/1280 × 根字号 100%/125%/200% × 明暗两套外观下量化复测：**100% 与 125% 字号下七个宽度零页面溢出、零容器裁切、圆点 5/5 可见**；200% 极端字号下页面溢出已消除，仅剩 320px（7px+25px）、360px（11px）、1024px（3px）的容器内轻微溢出。外观切换功能实测：无存储→跟随系统；写 `fg.theme=dark/light`→首屏即生效；下拉切换→即时生效并落盘；选回「跟随系统」→移除 `data-theme`。

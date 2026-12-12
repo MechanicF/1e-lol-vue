@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
+<meta name="color-scheme" content="light dark" />
 <meta name="description" content="壹游每天汇总 Epic、Steam、Amazon Prime Gaming 的官方免费 PC 游戏，点开直接去商店领，领到就永久入库。周末试玩单独列出，倒计时提醒快截止的先领，别等过期。" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://1e.lol/" />
@@ -23,6 +23,16 @@
 <!-- No hreflang: all locales live on this one URL (client-side switch),
      and hreflang entries pointing at the same URL are ignored anyway. -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230b7a44'/%3E%3Ctext%20x='32'%20y='47'%20font-family='Arial,%20Helvetica,%20sans-serif'%20font-size='42'%20font-weight='700'%20fill='%23ffffff'%20text-anchor='middle'%3E1%3C/text%3E%3C/svg%3E">
+<script>
+// Appearance, applied before first paint so a pinned theme never flashes
+// the other one. 'auto' (or nothing stored) leaves data-theme off and the
+// CSS follows prefers-color-scheme live; 'light' / 'dark' pin it. The
+// TopBar select writes the same localStorage key (see src/state.ts).
+try {
+  var t = localStorage.getItem('fg.theme')
+  if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t)
+} catch (e) { /* private mode: stay on the system appearance */ }
+</script>
 <script>
 // Umami, production only: local dev / preview / test builds must not
 // pollute the stats (2026-12-12 review fix).

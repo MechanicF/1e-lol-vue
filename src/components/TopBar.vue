@@ -5,6 +5,11 @@
       <span class="edition">{{ editionTagText }}</span>
       <span class="dateline"><b id="todayLine">{{ todayLineText }}</b> · <span id="updatedNote">{{ S.updatedNote }}</span></span>
       <span class="setbar">
+        <select id="themeSel" :aria-label="themeLabelText" :value="settings.theme" @change="onTheme">
+          <option value="auto">{{ themeOptionText('auto') }}</option>
+          <option value="light">{{ themeOptionText('light') }}</option>
+          <option value="dark">{{ themeOptionText('dark') }}</option>
+        </select>
         <select id="localeSel" :aria-label="S.langLabel" :value="settings.localeSel" @change="onLocale">
           <option value="auto">{{ S.optAuto }}</option>
           <option value="zh-CN">简体中文</option>
@@ -22,7 +27,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { S, settings, todayLineText, editionTagText, setLocale, setTz, TZ_LIST } from '../state'
+import { S, settings, langKey, todayLineText, editionTagText, setLocale, setTz, setTheme, TZ_LIST } from '../state'
+import { themeLabel, themeOption } from '../i18n'
 
 // The visitor's own time zone, prepended to the list when it is not one
 // of the 12 built-ins (mirrors the old page's tz-select IIFE). Filled in
@@ -47,6 +53,14 @@ const autoTzLabel = computed(() => {
   return S.value.optAutoTz + (cur ? ' · ' + cur.replace(/_/g, ' ') : '')
 })
 
+const themeLabelText = computed(() => themeLabel(langKey.value))
+function themeOptionText(mode: 'auto' | 'light' | 'dark'): string {
+  return themeOption(langKey.value, mode)
+}
+
+function onTheme(e: Event): void {
+  setTheme((e.target as HTMLSelectElement).value)
+}
 function onLocale(e: Event): void {
   setLocale((e.target as HTMLSelectElement).value)
 }

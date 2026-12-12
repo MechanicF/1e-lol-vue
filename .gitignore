@@ -1,0 +1,12 @@
+node_modules/
+dist/
+scripts/.build/
+scripts/update.log
+scripts/state.json
+.build/
+verify-shots*/
+src-backup/
+.vite-ssg-temp/
+designs/*.png
+scripts/*.bak*
+*.log

@@ -1,0 +1,1 @@
+{"compilerOptions":{"allowImportingTsExtensions":false,"esModuleInterop":true,"isolatedModules":true,"lib":["ES2020","DOM","DOM.Iterable"],"module":"ESNext","moduleResolution":"bundler","noEmit":true,"resolveJsonModule":true,"skipLibCheck":true,"strict":false,"target":"ES2020"},"include":["src","vite.config.ts","scripts/postbuild.mjs"]}

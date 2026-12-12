@@ -20,12 +20,20 @@
 <meta property="og:image:alt" content="壹游 - 今日免费游戏领取" />
 <meta name="twitter:image" content="https://1e.lol/og-image.jpg" />
 <meta name="twitter:image:alt" content="壹游 - 今日免费游戏领取" />
-<link rel="alternate" hreflang="x-default" href="https://1e.lol/" />
-<link rel="alternate" hreflang="zh" href="https://1e.lol/" />
-<link rel="alternate" hreflang="en" href="https://1e.lol/" />
-<link rel="alternate" hreflang="ja" href="https://1e.lol/" />
+<!-- No hreflang: all locales live on this one URL (client-side switch),
+     and hreflang entries pointing at the same URL are ignored anyway. -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230b7a44'/%3E%3Ctext%20x='32'%20y='47'%20font-family='Arial,%20Helvetica,%20sans-serif'%20font-size='42'%20font-weight='700'%20fill='%23ffffff'%20text-anchor='middle'%3E1%3C/text%3E%3C/svg%3E">
-<script defer src="https://umami.1e.lol/script.js" data-website-id="a2a77ccb-ce4b-4759-8a9e-7b1d41b7cff2"></script>
+<script>
+// Umami, production only: local dev / preview / test builds must not
+// pollute the stats (2026-12-12 review fix).
+if (location.hostname === '1e.lol') {
+  var umamiScript = document.createElement('script')
+  umamiScript.defer = true
+  umamiScript.src = 'https://umami.1e.lol/script.js'
+  umamiScript.dataset.websiteId = 'a2a77ccb-ce4b-4759-8a9e-7b1d41b7cff2'
+  document.head.appendChild(umamiScript)
+}
+</script>
 <title>壹游 - 今日免费游戏领取 | Epic/Steam/Amazon Prime</title>
 </head>
 <body>

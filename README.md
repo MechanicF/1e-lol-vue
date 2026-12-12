@@ -148,6 +148,19 @@ Simon 批准新增「Steam 每日特价」第三章（接在免费周末之后�
 - **验证（2026-12-12 本地全过）**：接口探针 specials 10 款全打折，合并池恰好 12 款（Spyro -90% $3.99 居首）；`--dry-run --force` 显示 deals 变化行；本地 `--no-build` 实跑灌入真实 deals（顺带把本地过期数据修了：精选价 0→€29.99、WarBreeds $→€、FX 到 12-11）；`npm run build` 成功（dist/index.html 37 KiB）；`npm run verify` 全过（新增 7 项特价断言：12 行、12 徽标、名字/折扣齐全、徽标青柠绿、noscript 24 项、JSON-LD 仍 12 项）；`npm run check-i18n` 全过；merge 失败保留/空返回保留/成功替换/相同静默四种情形单测全过。截图在 `verify-shots-deals/`（桌面/移动/中文桌面）；截图环境里 Steam CDN 与 img.1e.lol 一样走代理失败、封面显示文字兜底（curl 直连 capsule 是 200，真实浏览器正常）。
 - **部署实录（2026-12-12 10:07 CST）**：Simon 点头后同步代码（排除本地 `site-data.json`/`rss.xml`），主服 `npm ci` + 干跑（deals:ok(12)，榜首 Spyro -90% $3.99）+ 实跑 `--force` 灌入 deals 并部署，`npm run verify`/`check-i18n` 全过，公网 200、12 个折扣徽标、RSS 仍 12 项。备份 `/root/1e-lol-vue-backup-20261212-deals/`。
 
+## Code review 修复（2026-12-12）
+
+外部 review 的 10 条（P1×2 / P2×3 / P3×5）逐条核实属实后全修：
+
+1. **原价总和少算**：`totalUsd` 精选价以前直接当 USD 累加（€29.99 精选少算约 $2.61，页面 ¥1,946.57 → 正确 ¥1,963.99）；`verify-dist.mjs` 抄了同一段错公式所以测不出来，现改为从原始数据 + perUsd 独立推导。
+2. **check-i18n 干净克隆必崩**：以前读 gitignore 的 `src-backup/index.html`；旧 STR 已冻结进 `scripts/fixtures/old-str.json`（函数存源码字符串），临时 bundle 改走 tmpdir 并清理。
+3. **fetchFx 无超时**：每源 4s AbortController + 查 `r.ok`，挂一个源能真正切下一个。
+4. **JSON-LD 未转义**：内联前 `<`/`>`/`&`/U+2028/U+2029 转 `\uXXXX`，游戏名含 `</script>` 也截不断。
+5. **verify 写死规模**：12 款/11/1/Palworld/12 deals/RSS 12 全部改从 `site-data.json` 推导。
+6. 价格排序先换 USD 再比；删死代码 `statUrgentCountdown`；HeroCarousel/GameRow 的 `Date.now()` 改走 `settings.now || snapshot`（SSR 与 hydration 一致，轮播不因 tick 重排）。
+7. 更新器 `clean_desc()` 清洗 desc/descEn 的 HTML 实体（Palworld `&quot;Pals&quot;`），存量数据下一轮 merge 自动规范化并记日志；名字不清洗（是匹配键）。
+8. `index.html` 删四条同 URL 的 hreflang；Umami 只在 `location.hostname === '1e.lol'` 时加载，本地/测试不污染统计。
+
 ## 部署清单（HostSailor，未执行）
 
 1. 把项目拷到主服，如 `/root/1e-lol-vue/`（`src-backup/` 随项目一起拷，供 bootstrap/对照；`node_modules/` 在主服上 `npm ci`）。

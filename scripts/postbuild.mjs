@@ -84,7 +84,13 @@ function jsonLd(entries) {
       { '@type': 'ItemList', name: '今日免费游戏', url: 'https://1e.lol/', numberOfItems: items.length, itemListElement: items },
     ],
   }
-  return `<script type="application/ld+json">${JSON.stringify(doc)}</script>`
+  // Escape <, >, & and the JS line separators: game names come from
+  // third-party APIs, and a name containing </script> must not be
+  // able to break out of the JSON-LD block (2026-12-12 review fix).
+  const json = JSON.stringify(doc)
+    .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
+  return `<script type="application/ld+json">${json}</script>`
 }
 
 function noscript(entries) {

@@ -23,7 +23,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Game } from '../data/types'
-import { S, settings, langKey, money, fmtCountdown, isUrgent, typeLabel, gameDesc, gameTags, gameClaim, platformLabel } from '../state'
+import { S, settings, nowMs, langKey, money, fmtCountdown, isUrgent, typeLabel, gameDesc, gameTags, gameClaim, platformLabel } from '../state'
 import { fmtDeadline, coverClass } from '../lib/format'
 import { freeTrial } from '../i18n'
 import { resLocale, resTz } from '../state'
@@ -35,7 +35,6 @@ const props = defineProps<{ game: Game; index: number }>()
 const imgFailed = ref(false)
 const showImg = computed(() => !!props.game.img && !imgFailed.value)
 
-const nowMs = computed(() => settings.now || Date.now())
 const urgent = computed(() => isUrgent(props.game, nowMs.value))
 const platLabel = computed(() => platformLabel(props.game, langKey.value))
 const typeText = computed(() => typeLabel(props.game, S.value))

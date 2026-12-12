@@ -1,5 +1,13 @@
 // Verification for dist/ after `npm run build`.
 // Every check prints PASS/FAIL; exit code is non-zero if any check fails.
+//
+// All expected counts/names are DERIVED from src/data/site-data.json
+// (2026-12-12 review fix: they used to be hardcoded — 12 games, 11/1,
+// Palworld, 12 deals — so the first cron data change turned every
+// check red and the gate was worthless). The total-price expectation
+// is computed here from the raw data + perUsd, independently of
+// src/state.ts, so a formula bug in the app cannot rubber-stamp
+// itself (that is exactly how the featured-€-as-USD bug shipped).
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,44 +22,52 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`)
   if (!ok) failures++
 }
-const names = [data.feat.name, ...data.games.map((g) => g.name)]
 
-// 1. All 12 game names rendered in the static HTML (SSG, not an empty shell).
+// Derived expectations (featured counts as one keep game, never weekend).
+const names = [data.feat.name, ...data.games.map((g) => g.name)]
+const total = names.length
+const keepCount = 1 + data.games.filter((g) => g.type !== 'weekend').length
+const weekendCount = data.games.filter((g) => g.type === 'weekend').length
+const deals = data.deals || []
+const chapterCount = (n) => (n === 1 ? '1 GAME' : `${n} GAMES`)
+
+// 1. Every free game name rendered in the static HTML (SSG, not a shell).
 const missing = names.filter((n) => !html.includes(n))
-check('all 12 game names in dist/index.html', missing.length === 0, missing.length ? 'missing: ' + missing.join(', ') : `${names.length}/12 present`)
+check(`all ${total} game names in dist/index.html`, missing.length === 0, missing.length ? 'missing: ' + missing.join(', ') : `${names.length}/${total} present`)
 
 // 2. No legacy data literal.
 check('no `var GAMES` literal in dist', !html.includes('var GAMES'))
 
-// 3. JSON-LD: parses, 12 items, featured first, positions 1..12.
+// 3. JSON-LD: parses, one item per free game, featured first, positions
+//    1..total, names in data order.
 let ldOk = false
 let ldDetail = ''
 try {
   const m = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)
   const doc = JSON.parse(m[1])
   const items = doc['@graph'][1].itemListElement
-  ldOk = items.length === 12 && items[0].item.name === data.feat.name &&
+  ldOk = items.length === total && items[0].item.name === data.feat.name &&
+    doc['@graph'][1].numberOfItems === total &&
     items.every((it, i) => it.position === i + 1) &&
     items.map((it) => it.item.name).join('|') === names.join('|')
   ldDetail = `${items.length} items, first=${items[0].item.name}`
 } catch (e) { ldDetail = String(e) }
-check('JSON-LD: 12 items, featured first, positions 1..12', ldOk, ldDetail)
+check(`JSON-LD: ${total} items, featured first, positions 1..${total}`, ldOk, ldDetail)
 
 // 4. noscript list: free games + Steam deals, <li> count matches both.
-const deals = data.deals || []
 const ns = html.match(/<noscript>[\s\S]*?<\/noscript>/)
 const liCount = ns ? (ns[0].match(/<li>/g) || []).length : 0
-check(`noscript list has ${12 + deals.length} items (12 free + ${deals.length} deals)`, liCount === 12 + deals.length, `${liCount} <li>`)
+check(`noscript list has ${total + deals.length} items (${total} free + ${deals.length} deals)`, liCount === total + deals.length, `${liCount} <li>`)
 
 // 5. Hero count computed from data (Night Edition masthead: giant lime
 //    number + "款游戏").
-check('hero title shows computed count 12', html.includes('class="bignum num">12</span>') && html.includes('class="l2">款游戏</span>'), 'bignum 12 + 款游戏')
+check(`hero title shows computed count ${total}`, html.includes(`class="bignum num">${total}</span>`) && html.includes('class="l2">款游戏</span>'), `bignum ${total} + 款游戏`)
 
-// 6. Urgency counts computed (keep 11 incl. featured, weekend 1) — Night
-//    Edition stats strip cells.
-check('stats keep count 11', html.includes('<div class="v num">11</div>'))
-check('stats weekend count 1', html.includes('<div class="v num">1</div>'))
-check('chapter counts', html.includes('11 GAMES') && html.includes('1 GAME'), '11 GAMES / 1 GAME')
+// 6. Urgency counts computed (keep incl. featured / weekend) — Night
+//    Edition stats strip cells + chapter heads.
+check(`stats keep count ${keepCount}`, html.includes(`<div class="v num">${keepCount}</div>`))
+check(`stats weekend count ${weekendCount}`, html.includes(`<div class="v num">${weekendCount}</div>`))
+check('chapter counts', html.includes(chapterCount(keepCount)) && html.includes(chapterCount(weekendCount)), `${chapterCount(keepCount)} / ${chapterCount(weekendCount)}`)
 
 // 6b. Night Edition identity: edition tag, lime CTA, dark base, no
 //     all-caps "需 PRIME 会员" quirk (badges keep original casing).
@@ -65,21 +81,35 @@ check('no PRIME all-caps quirk', !html.includes('需 PRIME 会员') && !html.inc
   check('fixed dark, no light mode', css.includes('color-scheme:dark') && !css.includes('prefers-color-scheme'), 'color-scheme:dark, no prefers-color-scheme')
 }
 
-// 7. Total price: old JS logic on this data = $260.89; SSR default locale
-//    is zh-CN so it renders in CNY (¥1,740.15). The old hardcoded HTML
-//    said $70.93 — stale, from an older game list; the Vue value matches
-//    what the old page's own JS computed at runtime.
+// 7. Total price, derived independently: featured + keep games, each
+//    converted from its own currency via perUsd (price / perUsd[ISO]
+//    = USD), then rendered in CNY for the zh-CN SSR default. This
+//    deliberately does NOT mirror src/state.ts's formula shape.
 {
-  const toUsd = { USD: 1, EUR: 1 / data.perUsd.EUR, CNY: 1 / data.perUsd.CNY, JPY: 1 / data.perUsd.JPY, GBP: 1 / data.perUsd.GBP }
-  let total = data.featured.price
-  data.games.forEach((g) => { if (g.type !== 'weekend') total += g.price * (toUsd[g.currency === '€' ? 'EUR' : 'USD'] || 1) })
-  const cny = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' }).format(total * data.perUsd.CNY)
-  check('statTotal computed from data (zh default)', html.includes(cny), `expected ${cny} (USD ${total.toFixed(2)})`)
+  const ISO = { $: 'USD', '€': 'EUR', '£': 'GBP' }
+  const entries = [
+    { price: data.featured.price, currency: data.featured.currency },
+    ...data.games.filter((g) => g.type !== 'weekend'),
+  ]
+  let totalUsd = 0
+  for (const e of entries) {
+    const rate = data.perUsd[ISO[e.currency] || 'USD'] || 1
+    totalUsd += e.price / rate
+  }
+  const cny = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' }).format(totalUsd * data.perUsd.CNY)
+  check('statTotal computed from data (zh default)', html.includes(cny), `expected ${cny} (USD ${totalUsd.toFixed(2)})`)
 }
 
-// 8. Soonest-ending label computed (was hardcoded "Palworld" + tick date).
-check('statUrgent label computed: Palworld (Steam)', html.includes('最先截止 · Palworld（Steam）'))
-check('statUrgent countdown pre-mount placeholder', html.includes('id="statUrgent">--:--<'))
+// 8. Soonest-ending label computed from deadlines (featured + games).
+{
+  const cands = []
+  if (data.featured.deadline) cands.push({ name: data.feat.name, platform: data.feat.platformLabel, deadline: data.featured.deadline })
+  for (const g of data.games) if (g.deadline) cands.push({ name: g.name, platform: g.platformLabel, deadline: g.deadline })
+  cands.sort((a, b) => new Date(a.deadline) - new Date(b.deadline))
+  const s = cands[0]
+  check(`statUrgent label computed: ${s ? s.name : '(none)'}`, !!s && html.includes(`最先截止 · ${s.name}（${s.platform}）`), s ? `ends ${s.deadline}` : 'no deadlines in data')
+  check('statUrgent countdown pre-mount placeholder', html.includes('id="statUrgent">--:--<'))
+}
 
 // 9. Coming + expired rows rendered from data.
 const comingMissing = data.coming.filter((c) => !html.includes(c.title))
@@ -87,14 +117,15 @@ check('coming rows rendered', comingMissing.length === 0, data.coming.map((c) =>
 const expMissing = data.expired.filter((e) => !html.includes(e.name))
 check('expired rows rendered', expMissing.length === 0, data.expired.map((e) => e.name).join(' / '))
 
-// 9b. Steam daily deals chapter (2026-12-12): chapter head, one row per
-//     deal with a lime discount badge, every deal name rendered, and the
-//     deals kept OUT of the hero count / JSON-LD / RSS (checked above).
+// 9b. Steam daily deals chapter: chapter head, one row per deal with a
+//     lime discount badge, every deal name rendered, and the deals kept
+//     OUT of the hero count / JSON-LD / RSS (checked above/below).
 {
-  check('deals data has 12 deals', deals.length === 12, `${deals.length} deals`)
-  check('deals chapter head rendered', html.includes('Steam 每日特价') && html.includes('id="dealsSection"'))
+  if (deals.length) {
+    check('deals chapter head rendered', html.includes('Steam 每日特价') && html.includes('id="dealsSection"'))
+  }
   const rowCount = (html.match(/class="entry deal"/g) || []).length
-  check('12 deal rows rendered', rowCount === deals.length, `${rowCount} rows`)
+  check(`${deals.length} deal rows rendered`, rowCount === deals.length, `${rowCount} rows`)
   const badgeCount = (html.match(/class="deal-badge num"/g) || []).length
   check('discount badge per deal', badgeCount === deals.length, `${badgeCount} badges`)
   const dealMissing = deals.filter((d) => !html.includes(d.name))
@@ -106,6 +137,11 @@ check('expired rows rendered', expMissing.length === 0, data.expired.map((e) => 
   check('deal badge is lime', /\.deal-badge\{[^}]*background:var\(--lime\)/.test(css2), '.deal-badge background var(--lime)')
 }
 
+// 9c. Head hygiene (2026-12-12 review fix): no same-URL hreflang set,
+//     Umami gated to the production hostname.
+check('no hreflang links', !/hreflang=/.test(html))
+check('umami gated to 1e.lol', html.includes("location.hostname === '1e.lol'") && html.includes('umami.1e.lol/script.js'))
+
 // 10. Static files in dist.
 for (const f of ['rss.xml', 'sitemap.xml', 'robots.txt', 'og-image.jpg']) {
   check(`dist/${f} exists`, existsSync(path.join(dist, f)))
@@ -113,7 +149,7 @@ for (const f of ['rss.xml', 'sitemap.xml', 'robots.txt', 'og-image.jpg']) {
 {
   const rss = readFileSync(path.join(dist, 'rss.xml'), 'utf8')
   const items = (rss.match(/<item>/g) || []).length
-  check('rss.xml has 12 items', items === 12, `${items} items`)
+  check(`rss.xml has ${total} items`, items === total, `${items} items`)
 }
 
 // 11. Built assets linked from the HTML.

@@ -10,3 +10,4 @@ src-backup/
 designs/*.png
 scripts/*.bak*
 *.log
+__pycache__/

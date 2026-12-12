@@ -56,6 +56,7 @@ restored from backup), 2 = usage error.
 import argparse
 import copy
 import hashlib
+import html as _html
 import json
 import os
 import re
@@ -477,11 +478,24 @@ def html_unescape(s):
             .replace("&apos;", "'").replace("&#39;", "'"))
 
 
+def clean_desc(text):
+    """Unescape HTML entities in a description (2026-12-12 review fix).
+
+    Store APIs ship entities in description text (Steam's Palworld
+    short_description literally contains &quot;Pals&quot;), and the
+    page renders desc/descEn as text, so the entity showed verbatim
+    in the English UI. Applied to descriptions only — never to names,
+    which are matching keys. RSS/noscript re-escape on the way out."""
+    if not text:
+        return text
+    return _html.unescape(str(text))
+
+
 def first_sentences(text, n=2, limit=300):
     """First ~n sentences of an English description, capped."""
     if not text:
         return ""
-    text = re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s+", " ", clean_desc(text)).strip()
     parts = re.split(r"(?<=[.!?])\s+", text)
     out = " ".join(parts[:n]).strip()
     if len(out) > limit:
@@ -1129,7 +1143,7 @@ def new_game_entry(title, platform, platform_label, gtype, price, currency,
         "platform": platform, "platformLabel": platform_label,
         "type": gtype, "typeLabel": type_label(gtype),
         "textCover": title,
-        "desc": zh_desc, "descEn": en_desc,
+        "desc": clean_desc(zh_desc), "descEn": clean_desc(en_desc),
         "tags": tags, "tagsEn": tags_en,
         "price": price, "currency": currency,
         "deadline": fmt_iso(deadline_dt) if deadline_dt else None,
@@ -1226,6 +1240,25 @@ def merge(cur, src, now_dt):
     if len(games) != before_excl:
         changes.append("excluded %d game(s) (GOG/IndieGala/itch.io per Simon)"
                        % (before_excl - len(games)))
+
+    # Description entity cleanup (2026-12-12 review fix): existing
+    # rows may carry &quot; etc. from before clean_desc existed.
+    # Normalize in place so the next run rewrites them clean; new
+    # games are already cleaned in new_game_entry/first_sentences.
+    cleaned = []
+    for g in games:
+        for k in ("desc", "descEn"):
+            if g.get(k) and clean_desc(g[k]) != g[k]:
+                g[k] = clean_desc(g[k])
+                cleaned.append(g["name"])
+                break
+    for k in ("desc", "descEn"):
+        if feat.get(k) and clean_desc(feat[k]) != feat[k]:
+            feat[k] = clean_desc(feat[k])
+            cleaned.append(feat["name"] + " (FEATURED)")
+            break
+    if cleaned:
+        changes.append("desc entities unescaped: %s" % ", ".join(cleaned))
 
     expired_new = [g for g in games
                    if g.get("deadline") and parse_iso(g["deadline"]) <= now_dt]

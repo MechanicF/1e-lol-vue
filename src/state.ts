@@ -7,7 +7,7 @@ import data from './data/site-data.json'
 import type { Deal, Game, SiteData } from './data/types'
 import { STR, heroTitle, statUrgentLabel, featDesc, featMeta, featCta, fxNote, footNote, editionTag, mastheadKicker } from './i18n'
 import type { LangKey } from './i18n'
-import { fmtMoney as fmtMoneyLib, fmtCountdown, fmtDateTime, isUrgent, typeLabel, gameDesc, gameTags, gameClaim, platformLabel } from './lib/format'
+import { fmtMoney as fmtMoneyLib, toUsd as priceToUsd, fmtCountdown, fmtDateTime, isUrgent, typeLabel, gameDesc, gameTags, gameClaim, platformLabel } from './lib/format'
 import { FX_CURRENCIES, applyRates, fetchFx, fxTodayKey, loadCachedFx, saveCachedFx } from './lib/fx'
 
 export const siteData = data as SiteData
@@ -101,6 +101,15 @@ export const toUsd = computed((): Record<string, number> => {
   return r
 })
 
+/** "Now" for urgency/deadline rendering. Before mount (SSG prerender and
+ *  the client's first hydration render) settings.now is 0, so fall back
+ *  to the data snapshot time — SSR HTML and hydration then agree even
+ *  across a 48h/deadline boundary, and the ticking clock takes over
+ *  after mount. (2026-12-12 review fix: components used to call
+ *  Date.now() directly in computeds.) */
+export const nowMs = computed((): number =>
+  settings.now || Date.parse(siteData.snapshot) || 0)
+
 export function money(price: number, currencySymbol: string): string {
   return fmtMoneyLib(price, currencySymbol, resLocale.value, resCurrency.value, settings.perUsd, toUsd.value)
 }
@@ -188,16 +197,17 @@ export const totalCount = computed(() => allGames.value.length)
 export const keepCount = computed(() => allGames.value.filter((g) => g.type !== 'weekend').length)
 export const weekendCount = computed(() => allGames.value.filter((g) => g.type === 'weekend').length)
 
-/** Combined original price of the keep-forever games, in USD (mirrors the
- *  old applyI18n total: FEATURED.price + Σ keep price converted to USD).
- *  NOTE: the old page's hardcoded HTML said $70.93 — that was stale, from
- *  an older game list. The old page's own JS computed $260.89 for this
- *  data; the Vue value matches the JS, not the stale literal. */
+/** Combined original price of the keep-forever games, in USD: featured
+ *  + Σ keep games, EVERY price converted through toUsd. (2026-12-12
+ *  review fix: the featured price used to be added raw as if it were
+ *  USD — with a €29.99 featured game the total undercounted by ~$2.61.
+ *  The old page's hardcoded HTML $70.93 was stale from an older game
+ *  list; that part is long gone.) */
 export const totalUsd = computed((): number => {
-  let total = siteData.featured.price
+  let total = priceToUsd(siteData.featured.price, siteData.featured.currency, toUsd.value)
   siteData.games.forEach((g) => {
     if (g.type !== 'weekend') {
-      total += g.price * (toUsd.value[g.currency === '€' ? 'EUR' : 'USD'] || 1)
+      total += priceToUsd(g.price, g.currency, toUsd.value)
     }
   })
   return total
@@ -233,12 +243,6 @@ export const statUrgentText = computed(() => {
   if (!s) return ''
   return statUrgentLabel(langKey.value, s.name, s.platform, s.platformEn)
 })
-export const statUrgentCountdown = computed(() => {
-  const s = soonest.value
-  if (!s || !settings.now) return '--:--'
-  // Old tick(): fmtCountdown(...).replace(/^(剩 |残り )/, '')
-  return fmtCountdown(new Date(s.deadline).getTime() - settings.now, S.value).replace(/^(剩 |残り )/, '')
-})
 /** Stats-strip version of the soonest countdown: keeps the "剩 …" prefix
  *  the mockup shows ("剩 3天 1时"), same '--:--' pre-mount placeholder. */
 export const statUrgentCountdownFull = computed(() => {
@@ -268,7 +272,9 @@ function matches(g: Game): boolean {
 
 function sorted(list: Game[]): Game[] {
   return list.slice().sort((a, b) => {
-    if (settings.sort === 'price') return b.price - a.price
+    // Compare in USD: raw numbers across currencies misorder as soon
+    // as a $ game sits next to € games (2026-12-12 review fix).
+    if (settings.sort === 'price') return priceToUsd(b.price, b.currency, toUsd.value) - priceToUsd(a.price, a.currency, toUsd.value)
     const da = a.deadline ? new Date(a.deadline).getTime() : Infinity
     const db = b.deadline ? new Date(b.deadline).getTime() : Infinity
     return da - db

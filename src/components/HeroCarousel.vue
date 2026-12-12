@@ -91,8 +91,14 @@ function cdUnit(unit: 'd' | 'h' | 'm' | 's'): string {
  *  with a cover, unexpired, soonest-ending first. Recomputed when the
  *  language changes (like the old buildSlides on applyI18n); the ticking
  *  clock does not reshuffle slides mid-session. */
+// Urgency/expiry are judged as of setup time — the data snapshot
+// during SSG and hydration (settings.now is still 0 then), so the
+// prerendered slides match the client's first render. Captured once,
+// non-reactively: the ticking clock must not reshuffle slides
+// mid-session (2026-12-12 review fix; was Date.now() in the computed).
+const slideNow = settings.now || Date.parse(siteData.snapshot) || 0
 const slides = computed((): Slide[] => {
-  const now = Date.now()
+  const now = slideNow
   const s = S.value
   const arr: Slide[] = []
   const f = siteData.featured

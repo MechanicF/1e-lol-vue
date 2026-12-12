@@ -2,13 +2,30 @@
 // src/i18n.ts with the identical value — except the keys that were
 // deliberately removed because they are now computed from data.
 // Usage: npm run check-i18n   (needs node_modules for esbuild)
-import { readFileSync, writeFileSync } from 'node:fs'
+//
+// The old STR lives in scripts/fixtures/old-str.json (frozen copy,
+// extracted 2026-12-12). It used to be parsed out of
+// src-backup/index.html, but src-backup/ is gitignored, so a clean
+// clone (and the server) crashed with ENOENT (2026-12-12 review fix).
+// Function values are stored as source strings in the fixture and
+// revived here.
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execSync } from 'node:child_process'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const oldHtml = readFileSync(path.join(root, 'src-backup/index.html'), 'utf8')
+const fixture = JSON.parse(readFileSync(path.join(root, 'scripts/fixtures/old-str.json'), 'utf8'))
+const oldStr = {}
+for (const lang of ['zh', 'en', 'ja']) {
+  oldStr[lang] = {}
+  for (const [key, val] of Object.entries(fixture[lang])) {
+    oldStr[lang][key] = val && typeof val === 'object' && typeof val.fn === 'string'
+      ? new Function('return (' + val.fn + ')')()
+      : val
+  }
+}
 
 // Keys removed on purpose (now computed from site-data.json / snapshot / FX).
 const REMOVED = new Set([
@@ -17,29 +34,18 @@ const REMOVED = new Set([
   'exp1D', 'exp2D', 'exp3D',
 ])
 
-// Extract the old STR object literal by brace matching.
-const start = oldHtml.indexOf('var STR = {')
-if (start < 0) throw new Error('var STR not found in old index.html')
-let depth = 0
-let i = oldHtml.indexOf('{', start)
-let inStr = null
-let esc = false
-for (; i < oldHtml.length; i++) {
-  const c = oldHtml[i]
-  if (inStr) {
-    if (esc) esc = false
-    else if (c === '\\') esc = true
-    else if (c === inStr) inStr = null
-  } else if (c === '"' || c === "'") inStr = c
-  else if (c === '{') depth++
-  else if (c === '}') { depth--; if (depth === 0) break }
-}
-const oldStr = new Function('return (' + oldHtml.slice(oldHtml.indexOf('{', start), i + 1) + ')')()
-
 // Bundle the new i18n.ts with esbuild (ships with vite) and import it.
-const tmpOut = path.join(root, 'scripts/.i18n-check.mjs')
-execSync(`./node_modules/.bin/esbuild src/i18n.ts --bundle --format=esm --outfile=${tmpOut}`, { cwd: root, stdio: 'pipe' })
-const { STR } = await import(tmpOut)
+// The bundle goes to a temp dir and is always cleaned up — the old
+// scripts/.i18n-check.mjs artifact was left behind on every run.
+const tmpDir = mkdtempSync(path.join(tmpdir(), 'i18n-check-'))
+let STR
+try {
+  const tmpOut = path.join(tmpDir, 'i18n.mjs')
+  execSync(`./node_modules/.bin/esbuild src/i18n.ts --bundle --format=esm --outfile=${tmpOut}`, { cwd: root, stdio: 'pipe' })
+  ;({ STR } = await import(tmpOut))
+} finally {
+  rmSync(tmpDir, { recursive: true, force: true })
+}
 
 const FN_ARGS = {
   checkedAt: ['2026年12月11日 09:35'],

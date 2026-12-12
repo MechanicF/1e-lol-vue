@@ -81,15 +81,24 @@ export function saveCachedFx(todayKey: string, fxDate: string, rates: Record<str
 }
 
 /** Fetch today's rates from the first source that answers. Returns null
- *  when every source fails (caller keeps the fallback rates). */
+ *  when every source fails (caller keeps the fallback rates).
+ *  Each source gets a hard 4s budget via AbortController and must
+ *  answer with an OK status — a hung or erroring first source must
+ *  actually fall through to the next one (2026-12-12 review fix: no
+ *  timeout and no r.ok check meant one black-holed source stalled
+ *  the whole chain forever). */
 export async function fetchFx(): Promise<{ date: string; rates: Record<string, number> } | null> {
   for (const src of FX_SOURCES) {
+    const ctl = new AbortController()
+    const timer = setTimeout(() => ctl.abort(), 4000)
     try {
-      const r = await fetch(src.url)
+      const r = await fetch(src.url, { signal: ctl.signal })
+      if (!r.ok) continue
       const j = await r.json()
       const parsed = src.parse(j)
       if (parsed && parsed.rates) return parsed
-    } catch { /* try next source */ }
+    } catch { /* timeout / network / bad JSON: try next source */ }
+    finally { clearTimeout(timer) }
   }
   return null
 }

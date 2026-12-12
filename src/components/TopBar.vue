@@ -2,7 +2,6 @@
   <header class="topbar">
     <div class="topbar-in">
       <a class="brand" href="#">壹游<em>.</em><small>1e.lol</small></a>
-      <span class="edition">{{ editionTagText }}</span>
       <span class="dateline"><b id="todayLine">{{ todayLineText }}</b> · <span id="updatedNote">{{ S.updatedNote }}</span></span>
       <span class="setbar">
         <select id="themeSel" :aria-label="themeLabelText" :value="settings.theme" @change="onTheme">
@@ -27,7 +26,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { S, settings, langKey, todayLineText, editionTagText, setLocale, setTz, setTheme, TZ_LIST } from '../state'
+import { S, settings, langKey, todayLineText, setLocale, setTz, setTheme, TZ_LIST } from '../state'
 import { themeLabel, themeOption } from '../i18n'
 
 // The visitor's own time zone, prepended to the list when it is not one

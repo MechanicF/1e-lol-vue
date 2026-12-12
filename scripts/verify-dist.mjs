@@ -69,9 +69,10 @@ check(`stats keep count ${keepCount}`, html.includes(`<div class="v num">${keepC
 check(`stats weekend count ${weekendCount}`, html.includes(`<div class="v num">${weekendCount}</div>`))
 check('chapter counts', html.includes(chapterCount(keepCount)) && html.includes(chapterCount(weekendCount)), `${chapterCount(keepCount)} / ${chapterCount(weekendCount)}`)
 
-// 6b. Night Edition identity: edition tag, accent CTA, no all-caps
+// 6b. Masthead identity: no edition tag (removed 2026-12-12 — it no
+//     longer fits with a light theme), accent CTA, no all-caps
 //     "需 PRIME 会员" quirk (badges keep original casing).
-check('edition tag rendered', html.includes('夜刊 · NIGHT EDITION'))
+check('edition tag absent', !html.includes('NIGHT EDITION') && !html.includes('夜刊 ·'))
 check('accent CTA present', html.includes('class="cta"'))
 check('no PRIME all-caps quirk', !html.includes('需 PRIME 会员') && !html.includes('PRIME 会员'))
 {

@@ -1,4 +1,4 @@
-/* 壹游 1e.lol — Night Edition 夜刊 (2026-12-12).
+/* 壹游 1e.lol — daily free-games edition (2026-12-12).
    Two appearances, one token set: every color is a light-dark() pair and
    the used value follows the element's `color-scheme`. Default is
    `color-scheme: light dark` (follow the system, live); a pinned
@@ -13,7 +13,7 @@
    NOTE: no text-transform:uppercase on anything carrying dynamic
    platform/type text (.eplat, .chip, .badge, .plat, .type) — the mockup's
    "需 PRIME 会员" all-caps was a bug, not a style. Uppercase is only
-   used on static micro-labels (.kicker, .edition, .stat .k) whose text
+   used on static micro-labels (.kicker, .stat .k) whose text
    is fixed per locale. */
 :root{
   /* surface */
@@ -83,7 +83,6 @@ img{display:block;max-width:100%}
 .brand{font-family:var(--serif);font-weight:700;font-size:1.625rem;letter-spacing:.02em;line-height:1;text-decoration:none;white-space:nowrap}
 .brand em{font-style:normal;color:var(--accent)}
 .brand small{font-family:var(--mono);font-size:0.75rem;color:var(--muted);margin-left:0.5rem;letter-spacing:.08em}
-.edition{font-family:var(--mono);font-size:0.6875rem;letter-spacing:.22em;color:var(--accent);text-transform:uppercase;overflow-wrap:anywhere}
 .dateline{font-family:var(--mono);font-size:0.75rem;color:var(--muted);overflow-wrap:anywhere}
 .dateline b{color:var(--ink);font-weight:400}
 .setbar{margin-left:auto;display:flex;gap:0.625rem;flex-wrap:wrap;min-width:0}

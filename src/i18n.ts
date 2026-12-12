@@ -174,13 +174,8 @@ export function heroTitle(lang: LangKey, total: number): string {
   return `<span class="l1">Free to claim today</span><span class="bignum num">${total}</span> <span class="l2">games</span>`
 }
 
-/** Night Edition masthead labels. Builders (not STR keys) so the
- *  i18n parity check against the old page is unaffected. */
-export function editionTag(lang: LangKey): string {
-  if (lang === 'en') return 'NIGHT EDITION'
-  return '夜刊 · NIGHT EDITION'
-}
-
+/** Masthead kicker. Builder (not an STR key) so the i18n parity
+ *  check against the old page is unaffected. */
 export function mastheadKicker(lang: LangKey): string {
   if (lang === 'zh') return 'Epic · Steam · Amazon Prime Gaming — 官方免费，每日一期'
   if (lang === 'ja') return 'Epic · Steam · Amazon Prime Gaming — 公式無料ゲーム、毎日更新'

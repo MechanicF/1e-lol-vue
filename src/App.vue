@@ -3,7 +3,7 @@
   <TopBar />
 
   <main class="wrap" id="main">
-    <!-- NIGHT EDITION MASTHEAD -->
+    <!-- MASTHEAD -->
     <section class="masthead">
       <p class="kicker">{{ mastheadKickerText }}</p>
       <h1 id="heroTitle" v-html="heroTitleHtml"></h1>

@@ -5,7 +5,7 @@
 import { computed, reactive, ref } from 'vue'
 import data from './data/site-data.json'
 import type { Deal, Game, SiteData } from './data/types'
-import { STR, heroTitle, statUrgentLabel, featDesc, featMeta, featCta, fxNote, footNote, editionTag, mastheadKicker } from './i18n'
+import { STR, heroTitle, statUrgentLabel, featDesc, featMeta, featCta, fxNote, footNote, mastheadKicker } from './i18n'
 import type { LangKey } from './i18n'
 import { fmtMoney as fmtMoneyLib, toUsd as priceToUsd, fmtCountdown, fmtDateTime, isUrgent, typeLabel, gameDesc, gameTags, gameClaim, platformLabel } from './lib/format'
 import { FX_CURRENCIES, applyRates, fetchFx, fxTodayKey, loadCachedFx, saveCachedFx } from './lib/fx'
@@ -258,7 +258,6 @@ export const soonest = computed((): Soonest | null => {
 })
 
 export const heroTitleHtml = computed(() => heroTitle(langKey.value, totalCount.value))
-export const editionTagText = computed(() => editionTag(langKey.value))
 export const mastheadKickerText = computed(() => mastheadKicker(langKey.value))
 export const statUrgentText = computed(() => {
   const s = soonest.value
